@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FinDash Enterprise | Gestão Financeira + IA</title>
+    <!-- Ícones -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <!-- Fonte -->
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        :root {
+            --bg-body: #0f172a;
+            --bg-panel: #1e293b;
+            --bg-input: #334155;
+            --primary: #6366f1;
+            --primary-light: #818cf8;
+            --success: #10b981;
+            --success-bg: rgba(16, 185, 129, 0.1);
+            --danger: #ef4444;
+            --danger-bg: rgba(239, 68, 68, 0.1);
+            --warning: #f59e0b;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --border: #334155;
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3);
+            --grad-primary: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+            --grad-success: linear-gradient(135deg, #10b981 0%, #3b82f6 100%);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Plus Jakarta Sans', sans-serif; }
+
+        body { background-color: var(--bg-body); color: var(--text-main); height: 100vh; overflow: hidden; display: flex; }
+
+        /* --- SCROLLBAR --- */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: var(--bg-body); }
+        ::-webkit-scrollbar-thumb { background: var(--bg-input); border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--primary); }
+
+        /* --- LOGIN --- */
+        #login-screen { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: var(--bg-body); z-index: 1000; display: flex; justify-content: center; align-items: center; background-image: radial-gradient(circle at 10% 20%, rgba(99, 102, 241, 0.15) 0%, transparent 20%), radial-gradient(circle at 90% 80%, rgba(139, 92, 246, 0.15) 0%, transparent 20%); }
+        .login-card { background: rgba(30, 41, 59, 0.7); backdrop-filter: blur(10px); padding: 3rem; border-radius: 20px; width: 100%; max-width: 450px; border: 1px solid rgba(255,255,255,0.1); box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5); text-align: center; animation: fadeIn 0.5s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        .brand-login { font-size: 2rem; font-weight: 800; margin-bottom: 0.5rem; background: var(--grad-primary); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .form-group { margin-bottom: 1.25rem; text-align: left; }
+        .form-label { display: block; color: var(--text-muted); font-size: 0.85rem; margin-bottom: 0.5rem; font-weight: 500; }
+        .form-input { width: 100%; background: var(--bg-input); border: 1px solid var(--border); color: white; padding: 12px 16px; border-radius: 10px; outline: none; transition: 0.2s; }
+        .form-input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2); }
+        .btn { width: 100%; padding: 14px; background: var(--grad-primary); border: none; color: white; font-weight: 600; border-radius: 10px; cursor: pointer; transition: 0.3s; box-shadow: 0 4px 14px rgba(99, 102, 241, 0.4); }
+        .btn:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(99, 102, 241, 0.6); }
+        .btn-sm { width: auto; padding: 8px 16px; font-size: 0.9rem; }
+        .btn-outline { background: transparent; border: 1px solid var(--border); box-shadow: none; }
+        .btn-outline:hover { background: var(--bg-input); }
+        .btn-whatsapp { background: #25D366; box-shadow: 0 4px 14px rgba(37, 211, 102, 0.4); }
+        .btn-whatsapp:hover { background: #1ebc57; box-shadow: 0 6px 20px rgba(37, 211, 102, 0.6); }
+
+        /* --- DASHBOARD --- */
+        #app-container { display: flex; width: 100%; height: 100%; }
+        aside { width: 280px; background: var(--bg-panel); border-right: 1px solid var(--border); display: flex; flex-direction: column; padding: 1.5rem; transition: 0.3s; }
+        .brand { font-size: 1.5rem; font-weight: 800; color: white; margin-bottom: 3rem; display: flex; align-items: center; gap: 10px; }
+        .brand i { color: var(--primary); }
+        .nav-item { display: flex; align-items: center; gap: 12px; padding: 12px 16px; color: var(--text-muted); text-decoration: none; border-radius: 10px; margin-bottom: 0.5rem; transition: 0.2s; cursor: pointer; font-weight: 500; }
+        .nav-item:hover, .nav-item.active { background: rgba(99, 102, 241, 0.1); color: var(--primary); }
+        .nav-item.logout { margin-top: auto; color: var(--danger); }
+        .nav-item.logout:hover { background: var(--danger-bg); color: var(--danger); }
+
+        main { flex: 1; padding: 2rem; overflow-y: auto; position: relative; }
+        .top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2.5rem; }
+        .user-info { display: flex; align-items: center; gap: 15px; }
+        .avatar { width: 45px; height: 45px; background: var(--grad-primary); border-radius: 12px; display: flex; justify-content: center; align-items: center; font-weight: bold; font-size: 1.2rem; box-shadow: 0 4px 10px rgba(99,102,241,0.3); }
+
+        .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1.5rem; margin-bottom: 2rem; }
+        .kpi-card { background: var(--bg-panel); padding: 1.5rem; border-radius: 16px; border: 1px solid var(--border); position: relative; overflow: hidden; transition: 0.3s; }
+        .kpi-card:hover { transform: translateY(-5px); border-color: var(--primary); }
+        .kpi-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1rem; }
+        .kpi-title { color: var(--text-muted); font-size: 0.9rem; font-weight: 500; }
+        .kpi-icon { width: 40px; height: 40px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; }
+        .kpi-icon.inc { background: var(--success-bg); color: var(--success); }
+        .kpi-icon.exp { background: var(--danger-bg); color: var(--danger); }
+        .kpi-icon.tot { background: rgba(99, 102, 241, 0.2); color: var(--primary); }
+        .kpi-value { font-size: 1.8rem; font-weight: 700; margin-bottom: 0.5rem; }
+        .kpi-trend { font-size: 0.85rem; display: flex; align-items: center; gap: 5px; }
+        .trend-up { color: var(--success); }
+        .trend-down { color: var(--danger); }
+
+        .budget-section { background: var(--bg-panel); border-radius: 16px; padding: 1.5rem; border: 1px solid var(--border); margin-bottom: 2rem; }
+        .budget-header { display: flex; justify-content: space-between; margin-bottom: 1rem; }
+        .progress-bar { width: 100%; height: 10px; background: var(--bg-input); border-radius: 5px; overflow: hidden; }
+        .progress-fill { height: 100%; background: var(--grad-success); width: 0%; transition: width 1s ease; }
+        .budget-input-group { display: flex; gap: 10px; align-items: center; margin-top: 10px; }
+        .budget-input-group input { width: 120px; background: var(--bg-input); border: 1px solid var(--border); color: white; padding: 5px 10px; border-radius: 5px; }
+
+        .charts-wrapper { display: grid; grid-template-columns: 2fr 1fr; gap: 1.5rem; margin-bottom: 2rem; }
+        .chart-box { background: var(--bg-panel); padding: 1.5rem; border-radius: 16px; border: 1px solid var(--border); height: 350px; }
+
+        .table-wrapper { background: var(--bg-panel); border-radius: 16px; border: 1px solid var(--border); overflow: hidden; }
+        .table-controls { padding: 1.5rem; border-bottom: 1px solid var(--border); display: flex; flex-wrap: wrap; gap: 1rem; justify-content: space-between; align-items: center; }
+        .search-box { position: relative; }
+        .search-box input { padding: 10px 10px 10px 35px; background: var(--bg-input); border: 1px solid var(--border); border-radius: 8px; color: white; width: 300px; }
+        .search-box i { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text-muted); }
+
+        table { width: 100%; border-collapse: collapse; }
+        th { text-align: left; padding: 1rem 1.5rem; color: var(--text-muted); font-weight: 600; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.5px; }
+        td { padding: 1rem 1.5rem; border-top: 1px solid var(--border); color: var(--text-main); font-size: 0.95rem; vertical-align: middle; }
+        tr:hover { background: rgba(255,255,255,0.02); }
+        .tag { padding: 4px 10px; border-radius: 20px; font-size: 0.75rem; font-weight: 600; border: 1px solid transparent; }
+        .tag-inc { background: var(--success-bg); color: var(--success); border-color: rgba(16, 185, 129, 0.2); }
+        .tag-exp { background: var(--danger-bg); color: var(--danger); border-color: rgba(239, 68, 68, 0.2); }
+        .amount-cell { font-weight: 600; }
+        .text-green { color: var(--success); }
+        .text-red { color: var(--danger); }
+        .btn-icon { background: none; border: none; color: var(--text-muted); cursor: pointer; padding: 5px; transition: 0.2s; }
+        .btn-icon:hover { color: var(--danger); transform: scale(1.1); }
+
+        /* --- MODAL --- */
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); backdrop-filter: blur(5px); z-index: 2000; display: none; justify-content: center; align-items: center; }
+        .modal-overlay.active { display: flex; animation: fadeIn 0.3s; }
+        .modal { background: var(--bg-panel); padding: 2rem; border-radius: 20px; width: 100%; max-width: 500px; border: 1px solid var(--border); box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5); }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; }
+        .modal-actions { display: flex; gap: 1rem; margin-top: 2rem; }
+
+        /* --- CHATBOT --- */
+        .chat-widget { position: fixed; bottom: 20px; right: 20px; z-index: 1500; display: flex; flex-direction: column; align-items: flex-end; }
+        .chat-toggle { width: 60px; height: 60px; border-radius: 50%; background: var(--grad-primary); border: none; color: white; font-size: 1.5rem; cursor: pointer; box-shadow: 0 4px 15px rgba(99, 102, 241, 0.4); display: flex; align-items: center; justify-content: center; transition: 0.3s; }
+        .chat-toggle:hover { transform: scale(1.1); }
+        
+        .chat-window {
+            width: 350px; height: 500px; background: var(--bg-panel); border: 1px solid var(--border);
+            border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); display: flex; flex-direction: column;
+            overflow: hidden; margin-bottom: 15px; transform-origin: bottom right; transform: scale(0); opacity: 0;
+            transition: 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        .chat-window.active { transform: scale(1); opacity: 1; }
+        
+        .chat-header { background: var(--bg-input); padding: 15px; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid var(--border); }
+        .chat-avatar { width: 35px; height: 35px; background: var(--primary); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.9rem; }
+        .chat-title { font-weight: 600; font-size: 0.95rem; }
+        .chat-status { font-size: 0.75rem; color: var(--success); display: flex; align-items: center; gap: 4px; }
+        .chat-status::before { content: ''; width: 8px; height: 8px; background: var(--success); border-radius: 50%; }
+
+        .chat-body { flex: 1; padding: 15px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+        .message { max-width: 80%; padding: 10px 14px; border-radius: 12px; font-size: 0.9rem; line-height: 1.4; }
+        .message.bot { background: var(--bg-input); color: var(--text-main); align-self: flex-start; border-bottom-left-radius: 2px; }
+        .message.user { background: var(--primary); color: white; align-self: flex-end; border-bottom-right-radius: 2px; }
+        
+        .chat-input-area { padding: 15px; background: var(--bg-input); display: flex; gap: 10px; border-top: 1px solid var(--border); }
+        .chat-input { flex: 1; background: var(--bg-body); border: 1px solid var(--border); border-radius: 20px; padding: 8px 15px; color: white; outline: none; }
+        .chat-send { background: var(--primary); border: none; width: 35px; height: 35px; border-radius: 50%; color: white; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: 0.2s; }
+        .chat-send:hover { background: var(--primary-light); }
+
+        /* --- TOAST --- */
+        .toast-container { position: fixed; bottom: 20px; right: 20px; z-index: 3000; display: flex; flex-direction: column; gap: 10px; }
+        .toast { background: var(--bg-panel); color: white; padding: 15px 20px; border-radius: 10px; border-left: 4px solid var(--primary); box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.3); display: flex; align-items: center; gap: 12px; min-width: 300px; animation: slideIn 0.3s ease; border: 1px solid var(--border); }
+        @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+
+        /* --- RESPONSIVE --- */
+        @media (max-width: 1024px) { .charts-wrapper { grid-template-columns: 1fr; } }
+        @media (max-width: 768px) {
+            aside { position: fixed; left: -280px; height: 100%; z-index: 100; }
+            aside.active { left: 0; box-shadow: 10px 0 30px rgba(0,0,0,0.5); }
+            .kpi-grid { grid-template-columns: 1fr; }
+            .table-controls { flex-direction: column; align-items: stretch; }
+            .search-box input { width: 100%; }
+            #menu-toggle { display: block; margin-right: 15px; cursor: pointer; }
+            .chat-window { width: 300px; height: 400px; bottom: 80px; right: 20px; }
+        }
+        @media (min-width: 769px) { #menu-toggle { display: none; } }
+    </style>
+</head>
+<body>
+
+    <!-- LOGIN -->
+    <div id="login-screen">
+        <div class="login-card">
+            <div class="brand-login"><i class="fas fa-cube"></i> FinDash Enterprise</div>
+            <p style="color: var(--text-muted); margin-bottom: 2rem;">Plataforma de Gestão Financeira com IA</p>
+            <form id="login-form">
+                <div class="form-group">
+                    <label class="form-label">E-mail Corporativo</label>
+                    <input type="email" class="form-input" id="email" value="admin@findash.com" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Senha de Acesso</label>
+                    <input type="password" class="form-input" id="password" value="1234" required>
+                </div>
+                <button type="submit" class="btn">Acessar Sistema</button>
+            </form>
+            <p style="margin-top: 1.5rem; font-size: 0.8rem; color: var(--text-muted);">Use: admin@findash.com / 1234</p>
+        </div>
+    </div>
+
+    <!-- APP -->
+    <div id="app-container" class="hidden">
+        <aside id="sidebar">
+            <div class="brand">
+                <i class="fas fa-cube"></i> FinDash
+            </div>
+            <nav>
+                <a href="#" class="nav-item active"><i class="fas fa-chart-pie"></i> Dashboard</a>
+                <a href="#" class="nav-item"><i class="fas fa-file-invoice-dollar"></i> Transações</a>
+                <a href="#" class="nav-item"><i class="fas fa-wallet"></i> Carteira</a>
+                <a href="#" class="nav-item"><i class="fas fa-cog"></i> Configurações</a>
+                <a href="#" class="nav-item logout" onclick="App.logout()"><i class="fas fa-sign-out-alt"></i> Sair</a>
+            </nav>
+        </aside>
+
+        <main>
+            <header class="top-bar">
+                <div style="display: flex; align-items: center;">
+                    <i class="fas fa-bars" id="menu-toggle" style="font-size: 1.5rem; margin-right: 15px; color: var(--text-muted);"></i>
+                    <div>
+                        <h2 style="font-size: 1.5rem;">Visão Geral</h2>
+                        <p style="color: var(--text-muted); font-size: 0.9rem;">Resumo financeiro de <span id="current-month">Outubro</span></p>
+                    </div>
+                </div>
+                <div class="user-info">
+                    <div style="text-align: right; display: none; @media(min-width:768px){display:block;}">
+                        <div style="font-weight: 600;" id="user-display">Admin</div>
+                        <div style="font-size: 0.8rem; color: var(--text-muted);">Gerente Financeiro</div>
+                    </div>
+                    <div class="avatar">A</div>
+                </div>
+            </header>
+
+            <!-- KPIs -->
+            <div class="kpi-grid">
+                <div class="kpi-card">
+                    <div class="kpi-header">
+                        <span class="kpi-title">Receitas Totais</span>
+                        <div class="kpi-icon inc"><i class="fas fa-arrow-trend-up"></i></div>
+                    </div>
+                    <div class="kpi-value" id="income-display">R$ 0,00</div>
+                    <div class="kpi-trend trend-up"><i class="fas fa-caret-up"></i> +12% vs mês anterior</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-header">
+                        <span class="kpi-title">Despesas Totais</span>
+                        <div class="kpi-icon exp"><i class="fas fa-arrow-trend-down"></i></div>
+                    </div>
+                    <div class="kpi-value" id="expense-display">R$ 0,00</div>
+                    <div class="kpi-trend trend-down"><i class="fas fa-caret-down"></i> +5% vs mês anterior</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-header">
+                        <span class="kpi-title">Saldo Atual</span>
+                        <div class="kpi-icon tot"><i class="fas fa-wallet"></i></div>
+                    </div>
+                    <div class="kpi-value" id="total-display">R$ 0,00</div>
+                    <div class="kpi-trend" style="color: var(--text-muted);">Disponível em conta</div>
+                </div>
+            </div>
+
+            <!-- Budget Goal -->
+            <div class="budget-section">
+                <div class="budget-header">
+                    <h4 style="font-size: 1.1rem;">Meta de Gastos Mensal</h4>
+                    <div class="budget-input-group">
+                        <span style="font-size: 0.9rem; color: var(--text-muted);">Meta:</span>
+                        <input type="text" id="budget-goal-input" value="R$ 5.000,00" onblur="App.updateBudgetGoal(this.value)">
+                    </div>
+                </div>
+                <div style="display: flex; justify-content: space-between; margin-bottom: 5px; font-size: 0.9rem;">
+                    <span id="budget-spent-text">Gasto: R$ 0,00</span>
+                    <span id="budget-percent-text">0%</span>
+                </div>
+                <div class="progress-bar">
+                    <div class="progress-fill" id="budget-progress"></div>
+                </div>
+            </div>
+
+            <!-- Charts -->
+            <div class="charts-wrapper">
+                <div class="chart-box">
+                    <h4 style="margin-bottom: 1rem;">Fluxo de Caixa (6 Meses)</h4>
+                    <canvas id="mainChart"></canvas>
+                </div>
+                <div class="chart-box">
+                    <h4 style="margin-bottom: 1rem;">Despesas por Categoria</h4>
+                    <canvas id="pieChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Transactions -->
+            <div class="table-wrapper">
+                <div class="table-controls">
+                    <h3 style="font-size: 1.1rem;">Transações Recentes</h3>
+                    <div style="display: flex; gap: 10px;">
+                        <div class="search-box">
+                            <i class="fas fa-search"></i>
+                            <input type="text" id="search-input" placeholder="Buscar descrição..." onkeyup="App.filterTransactions()">
+                        </div>
+                        <button class="btn btn-sm btn-whatsapp" onclick="App.sendWhatsApp()"><i class="fab fa-whatsapp"></i> Enviar</button>
+                        <button class="btn btn-sm btn-outline" onclick="App.exportCSV()"><i class="fas fa-download"></i> Exportar</button>
+                        <button class="btn btn-sm" onclick="Modal.open()"><i class="fas fa-plus"></i> Nova</button>
+                    </div>
+                </div>
+                <div style="overflow-x: auto;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Descrição</th>
+                                <th>Categoria</th>
+                                <th>Data</th>
+                                <th>Valor</th>
+                                <th style="text-align: right;">Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody id="transactions-table-body">
+                            <!-- JS Inject -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- CHATBOT WIDGET -->
+    <div class="chat-widget">
+        <div class="chat-window" id="chat-window">
+            <div class="chat-header">
+                <div class="chat-avatar"><i class="fas fa-robot"></i></div>
+                <div>
+                    <div class="chat-title">FinBot AI</div>
+                    <div class="chat-status">Online</div>
+                </div>
+                <button class="btn-icon" onclick="Chat.toggle()" style="margin-left: auto;"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="chat-body" id="chat-body">
+                <div class="message bot">Olá! Sou sua assistente financeira. Pergunte sobre seu saldo, gastos ou dicas de economia.</div>
+            </div>
+            <div class="chat-input-area">
+                <input type="text" class="chat-input" id="chat-input" placeholder="Digite sua mensagem..." onkeypress="Chat.handleEnter(event)">
+                <button class="chat-send" onclick="Chat.send()"><i class="fas fa-paper-plane"></i></button>
+            </div>
+        </div>
+        <button class="chat-toggle" onclick="Chat.toggle()">
+            <i class="fas fa-comment-dots"></i>
+        </button>
+    </div>
+
+    <!-- MODAL -->
+    <div class="modal-overlay" id="modal-overlay">
+        <div class="modal">
+            <div class="modal-header">
+                <h3>Nova Transação</h3>
+                <button class="btn-icon" onclick="Modal.close()"><i class="fas fa-times"></i></button>
+            </div>
+            <form id="transaction-form">
+                <div class="form-group">
+                    <label class="form-label">Descrição</label>
+                    <input type="text" class="form-input" id="desc" placeholder="Ex: Compra de Equipamento" required>
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                    <div class="form-group">
+                        <label class="form-label">Valor (R$)</label>
+                        <input type="text" class="form-input" id="amount" placeholder="0,00" required oninput="Utils.formatMoneyInput(this)">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Tipo</label>
+                        <select id="type" class="form-input" style="cursor: pointer;">
+                            <option value="income">Entrada (+)</option>
+                            <option value="expense">Saída (-)</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Categoria</label>
+                    <select id="category" class="form-input">
+                        <option value="Geral">Geral</option>
+                        <option value="Moradia">Moradia</option>
+                        <option value="Alimentação">Alimentação</option>
+                        <option value="Transporte">Transporte</option>
+                        <option value="Lazer">Lazer</option>
+                        <option value="Saúde">Saúde</option>
+                        <option value="Salário">Salário</option>
+                        <option value="Investimento">Investimento</option>
+                        <option value="Tecnologia">Tecnologia</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Data</label>
+                    <input type="date" class="form-input" id="date" required>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-outline" onclick="Modal.close()">Cancelar</button>
+                    <button type="submit" class="btn">Salvar Transação</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- TOAST -->
+    <div class="toast-container" id="toast-container"></div>
+
+    <script>
+        // --- UTILS ---
+        const Utils = {
+            formatCurrency(value) {
+                const signal = Number(value) < 0 ? "-" : "";
+                value = String(value).replace(/\D/g, "");
+                value = Number(value) / 100;
+                return signal + value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+            },
+            formatMoneyInput(input) {
+                let value = input.value.replace(/\D/g, "");
+                value = (Number(value) / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2 });
+                input.value = value;
+            },
+            getAmount(value) {
+                return Number(value.replace(/\D/g, ""));
+            },
+            generateID() {
+                return Date.now().toString(36) + Math.random().toString(36).substr(2);
+            },
+            formatDate(dateString) {
+                const [year, month, day] = dateString.split('-');
+                return `${day}/${month}/${year}`;
+            }
+        };
+
+        // --- STORAGE ---
+        const Storage = {
+            getTransactions() {
+                try {
+                    const data = localStorage.getItem('findash.transactions');
+                    return data ? JSON.parse(data) : [];
+                } catch (e) { return []; }
+            },
+            setTransactions(transactions) {
+                localStorage.setItem('findash.transactions', JSON.stringify(transactions));
+            },
+            getBudgetGoal() { return localStorage.getItem('findash.budgetGoal') || 500000; },
+            setBudgetGoal(value) { localStorage.setItem('findash.budgetGoal', value); }
+        };
+
+        // --- TRANSACTIONS ---
+        const Transaction = {
+            all: [],
+            init() { this.all = Storage.getTransactions(); },
+            add(transaction) {
+                this.all.push(transaction);
+                Storage.setTransactions(this.all);
+                App.reload();
+                Toast.show('Transação salva com sucesso!', 'success');
+            },
+            remove(id) {
+                this.all = this.all.filter(t => t.id !== id);
+                Storage.setTransactions(this.all);
+                App.reload();
+                Toast.show('Transação removida.', 'info');
+            },
+            incomes() { return this.all.reduce((acc, t) => t.amount > 0 ? acc + t.amount : acc, 0); },
+            expenses() { return this.all.reduce((acc, t) => t.amount < 0 ? acc + t.amount : acc, 0); },
+            total() { return this.incomes() + this.expenses(); },
+            getMonthlyData() {
+                const months = {};
+                const today = new Date();
+                for(let i=5; i>=0; i--) {
+                    const d = new Date(today.getFullYear(), today.getMonth() - i, 1);
+                    const key = d.toLocaleString('pt-BR', { month: 'short' });
+                    months[key] = { income: 0, expense: 0 };
+                }
+                this.all.forEach(t => {
+                    const date = new Date(t.date);
+                    const key = date.toLocaleString('pt-BR', { month: 'short' });
+                    if(months[key]) {
+                        if(t.amount > 0) months[key].income += t.amount;
+                        else months[key].expense += Math.abs(t.amount);
+                    }
+                });
+                return months;
+            },
+            getCategoryExpenses(cat) {
+                return this.all.filter(t => t.amount < 0 && t.category === cat).reduce((acc, t) => acc + Math.abs(t.amount), 0);
+            }
+        };
+
+        // --- DOM ---
+        const DOM = {
+            tbody: document.querySelector('#transactions-table-body'),
+            addTransaction(transaction) {
+                const tr = document.createElement('tr');
+                const isIncome = transaction.amount > 0;
+                const typeClass = isIncome ? 'tag-inc' : 'tag-exp';
+                const amountClass = isIncome ? 'text-green' : 'text-red';
+                const sign = isIncome ? '' : '-';
+                tr.innerHTML = `
+                    <td><div style="font-weight: 600;">${transaction.description}</div><div style="font-size: 0.8rem; color: var(--text-muted);">#${transaction.id.substr(0,6)}</div></td>
+                    <td><span class="tag ${typeClass}">${transaction.category}</span></td>
+                    <td>${Utils.formatDate(transaction.date)}</td>
+                    <td class="amount-cell ${amountClass}">${sign}${Utils.formatCurrency(transaction.amount)}</td>
+                    <td style="text-align: right;"><button class="btn-icon" onclick="Transaction.remove('${transaction.id}')"><i class="fas fa-trash-alt"></i></button></td>
+                `;
+                this.tbody.appendChild(tr);
+            },
+            updateBalance() {
+                document.getElementById('income-display').innerHTML = Utils.formatCurrency(Transaction.incomes());
+                document.getElementById('expense-display').innerHTML = Utils.formatCurrency(Transaction.expenses());
+                document.getElementById('total-display').innerHTML = Utils.formatCurrency(Transaction.total());
+            },
+            clearTable() { this.tbody.innerHTML = ""; }
+        };
+
+        // --- CHARTS ---
+        const Charts = {
+            main: null, pie: null,
+            init() {
+                const ctxMain = document.getElementById('mainChart').getContext('2d');
+                this.main = new Chart(ctxMain, {
+                    type: 'bar',
+                    data: { labels: [], datasets: [{ label: 'Receitas', data: [], backgroundColor: '#10b981', borderRadius: 4 }, { label: 'Despesas', data: [], backgroundColor: '#ef4444', borderRadius: 4 }] },
+                    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: '#94a3b8' } } }, scales: { y: { grid: { color: '#334155' }, ticks: { color: '#94a3b8' } }, x: { grid: { display: false }, ticks: { color: '#94a3b8' } } } }
+                });
+                const ctxPie = document.getElementById('pieChart').getContext('2d');
+                this.pie = new Chart(ctxPie, {
+                    type: 'doughnut',
+                    data: { labels: [], datasets: [{ data: [], backgroundColor: ['#6366f1', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899'], borderWidth: 0 }] },
+                    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { color: '#94a3b8' } } } }
+                });
+            },
+            update() {
+                const monthly = Transaction.getMonthlyData();
+                const labels = Object.keys(monthly);
+                this.main.data.labels = labels;
+                this.main.data.datasets[0].data = labels.map(k => monthly[k].income);
+                this.main.data.datasets[1].data = labels.map(k => monthly[k].expense);
+                this.main.update();
+
+                const categories = {};
+                Transaction.all.filter(t => t.amount < 0).forEach(t => { categories[t.category] = (categories[t.category] || 0) + Math.abs(t.amount); });
+                this.pie.data.labels = Object.keys(categories);
+                this.pie.data.datasets[0].data = Object.values(categories);
+                this.pie.update();
+            }
+        };
+
+        // --- CHATBOT AI (SIMULATED) ---
+        const Chat = {
+            isOpen: false,
+            toggle() {
+                this.isOpen = !this.isOpen;
+                const win = document.getElementById('chat-window');
+                if(this.isOpen) {
+                    win.classList.add('active');
+                    setTimeout(() => document.getElementById('chat-input').focus(), 300);
+                } else {
+                    win.classList.remove('active');
+                }
+            },
+            handleEnter(e) { if(e.key === 'Enter') this.send(); },
+            send() {
+                const input = document.getElementById('chat-input');
+                const text = input.value.trim();
+                if(!text) return;
+                
+                this.addMessage(text, 'user');
+                input.value = '';
+                
+                // Simulate typing delay
+                setTimeout(() => {
+                    const response = this.processAI(text);
+                    this.addMessage(response, 'bot');
+                }, 800);
+            },
+            addMessage(text, type) {
+                const body = document.getElementById('chat-body');
+                const div = document.createElement('div');
+                div.className = `message ${type}`;
+                div.innerText = text;
+                body.appendChild(div);
+                body.scrollTop = body.scrollHeight;
+            },
+            processAI(input) {
+                const lower = input.toLowerCase();
+                
+                // Simple NLP Logic
+                if(lower.includes('olá') || lower.includes('oi')) return "Olá! Como posso ajudar com suas finanças hoje?";
+                if(lower.includes('saldo') || lower.includes('total')) return `Seu saldo atual é de ${Utils.formatCurrency(Transaction.total())}.`;
+                if(lower.includes('gasto') || lower.includes('despesa')) return `Você gastou um total de ${Utils.formatCurrency(Transaction.expenses())} este período.`;
+                if(lower.includes('receita') || lower.includes('ganho')) return `Suas receitas totizam ${Utils.formatCurrency(Transaction.incomes())}.`;
+                if(lower.includes('dica') || lower.includes('ajuda')) return "Dica: Tente manter seus gastos fixos abaixo de 50% da sua renda mensal.";
+                if(lower.includes('comida') || lower.includes('alimentação')) {
+                    const val = Transaction.getCategoryExpenses('Alimentação');
+                    return val > 0 ? `Você gastou ${Utils.formatCurrency(val)} com Alimentação.` : "Não encontrei gastos com Alimentação.";
+                }
+                if(lower.includes('resumo')) {
+                    return `Resumo: Receitas ${Utils.formatCurrency(Transaction.incomes())}, Despesas ${Utils.formatCurrency(Transaction.expenses())}. Saldo: ${Utils.formatCurrency(Transaction.total())}.`;
+                }
+                
+                return "Desculpe, não entendi. Tente perguntar sobre 'saldo', 'gastos' ou 'dicas'.";
+            }
+        };
+
+        // --- APP CONTROLLER ---
+        const App = {
+            init() {
+                const user = localStorage.getItem('findash.user');
+                if (user) this.loadDashboard(user);
+                else {
+                    document.getElementById('login-screen').style.display = 'flex';
+                    document.getElementById('app-container').classList.add('hidden');
+                }
+                const now = new Date();
+                document.getElementById('current-month').innerText = now.toLocaleString('pt-BR', { month: 'long' });
+                document.getElementById('date').valueAsDate = new Date();
+            },
+            login(email) {
+                localStorage.setItem('findash.user', email);
+                this.loadDashboard(email.split('@')[0]);
+            },
+            logout() { localStorage.removeItem('findash.user'); window.location.reload(); },
+            loadDashboard(name) {
+                document.getElementById('login-screen').style.display = 'none';
+                document.getElementById('app-container').classList.remove('hidden');
+                document.getElementById('user-display').innerText = name;
+                Transaction.init();
+                DOM.clearTable();
+                Transaction.all.forEach(t => DOM.addTransaction(t));
+                DOM.updateBalance();
+                Charts.init();
+                Charts.update();
+                this.updateBudgetUI();
+            },
+            reload() {
+                DOM.clearTable();
+                const search = document.getElementById('search-input').value.toLowerCase();
+                const filtered = Transaction.all.filter(t => t.description.toLowerCase().includes(search));
+                filtered.forEach(t => DOM.addTransaction(t));
+                DOM.updateBalance();
+                Charts.update();
+                this.updateBudgetUI();
+            },
+            filterTransactions() { this.reload(); },
+            updateBudgetGoal(val) {
+                const raw = Utils.getAmount(val);
+                Storage.setBudgetGoal(raw);
+                this.updateBudgetUI();
+                Toast.show('Meta atualizada.', 'success');
+            },
+            updateBudgetUI() {
+                const goal = Storage.getBudgetGoal();
+                const spent = Math.abs(Transaction.expenses());
+                const percent = Math.min((spent / goal) * 100, 100);
+                document.getElementById('budget-spent-text').innerText = `Gasto: ${Utils.formatCurrency(spent)}`;
+                document.getElementById('budget-percent-text').innerText = `${percent.toFixed(1)}%`;
+                const bar = document.getElementById('budget-progress');
+                bar.style.width = `${percent}%`;
+                if(percent > 90) bar.style.background = 'var(--danger)';
+                else if(percent > 70) bar.style.background = 'var(--warning)';
+                else bar.style.background = 'var(--grad-success)';
+            },
+            exportCSV() {
+                let csvContent = "text/csv;charset=utf-8,ID,Descrição,Categoria,Valor,Data\n";
+                Transaction.all.forEach(t => { csvContent += `${t.id},"${t.description}",${t.category},${t.amount},${t.date}\n`; });
+                const encodedUri = encodeURI(csvContent);
+                const link = document.createElement("a");
+                link.setAttribute("href", encodedUri);
+                link.setAttribute("download", "relatorio_financeiro.csv");
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                Toast.show('Relatório baixado!', 'success');
+            },
+            sendWhatsApp() {
+                const income = Utils.formatCurrency(Transaction.incomes());
+                const expense = Utils.formatCurrency(Transaction.expenses());
+                const total = Utils.formatCurrency(Transaction.total());
+                const text = `*Relatório FinDash*\n\n💰 Receitas: ${income}\n📉 Despesas: ${expense}\n💵 Saldo: ${total}\n\nGerado em ${new Date().toLocaleDateString()}`;
+                const url = `https://wa.me/?text=${encodeURIComponent(text)}`;
+                window.open(url, '_blank');
+            }
+        };
+
+        // --- MODAL & TOAST ---
+        const Modal = { open() { document.getElementById('modal-overlay').classList.add('active'); }, close() { document.getElementById('modal-overlay').classList.remove('active'); } };
+        const Toast = {
+            show(msg, type = 'info') {
+                const container = document.getElementById('toast-container');
+                const toast = document.createElement('div');
+                toast.className = 'toast';
+                let icon = 'info-circle';
+                if(type === 'success') icon = 'check-circle';
+                if(type === 'error') icon = 'exclamation-triangle';
+                toast.innerHTML = `<i class="fas fa-${icon}" style="color: var(--primary)"></i> <span>${msg}</span>`;
+                container.appendChild(toast);
+                setTimeout(() => { toast.style.opacity = '0'; setTimeout(() => toast.remove(), 300); }, 3000);
+            }
+        };
+
+        // --- EVENTS ---
+        document.getElementById('login-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            if (document.getElementById('password').value === '1234') App.login(document.getElementById('email').value);
+            else Toast.show('Senha incorreta!', 'error');
+        });
+
+        document.getElementById('transaction-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const desc = document.getElementById('desc').value;
+            const amountRaw = document.getElementById('amount').value;
+            const type = document.getElementById('type').value;
+            const category = document.getElementById('category').value;
+            const date = document.getElementById('date').value;
+            let amount = Utils.getAmount(amountRaw);
+            if (type === 'expense') amount = amount * -1;
+            Transaction.add({ id: Utils.generateID(), description: desc, amount: amount, category: category, date: date });
+            Modal.close();
+            e.target.reset();
+            document.getElementById('date').valueAsDate = new Date();
+        });
+
+        document.getElementById('menu-toggle').addEventListener('click', () => { document.getElementById('sidebar').classList.toggle('active'); });
+        App.init();
+    </script>
+</body>
+</html>
